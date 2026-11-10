@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lotes da Semana — cafés especiais disponíveis no Brasil</title>
+<meta name="description" content="Indexador neutro de lotes de cafés especiais com estoque verificado nos últimos 7 dias.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f7f2ea;
+    --card: #fffdf9;
+    --ink: #2a1f17;
+    --muted: #7a6a5c;
+    --line: #e6dccd;
+    --accent: #8a3b12;
+    --accent-soft: #f3e3d6;
+    --ok: #3f6b3a;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--ink);
+    font: 16px/1.5 Inter, system-ui, sans-serif;
+  }
+  header { padding: 48px 20px 24px; max-width: 1080px; margin: 0 auto; }
+  h1 { font-family: Fraunces, Georgia, serif; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; margin: 0 0 10px; }
+  .lede { color: var(--muted); max-width: 640px; margin: 0; }
+  .demo { display: inline-block; margin-top: 14px; font-size: .8rem; background: var(--accent-soft); color: var(--accent); padding: 4px 10px; border-radius: 99px; }
+  main { max-width: 1080px; margin: 0 auto; padding: 0 20px 64px; }
+
+  .tabs { display: flex; gap: 8px; margin: 8px 0 20px; flex-wrap: wrap; }
+  .tab {
+    border: 1px solid var(--line); background: transparent; color: var(--ink);
+    padding: 10px 16px; border-radius: 99px; font: inherit; font-weight: 500; cursor: pointer;
+  }
+  .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+
+  .panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; }
+  .q { margin-bottom: 18px; }
+  .q:last-child { margin-bottom: 0; }
+  .q-title { font-weight: 600; margin-bottom: 8px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip-btn {
+    border: 1px solid var(--line); background: #fff; padding: 8px 14px; border-radius: 99px;
+    font: inherit; font-size: .95rem; cursor: pointer; color: var(--ink);
+  }
+  .chip-btn[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+
+  .filters { display: grid; grid-template-columns: 2fr repeat(4, 1fr); gap: 10px; }
+  .filters input, .filters select {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px;
+    font: inherit; background: #fff; color: var(--ink);
+  }
+  @media (max-width: 820px) { .filters { grid-template-columns: 1fr 1fr; } .filters .search { grid-column: 1 / -1; } }
+
+  .meta-row { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 12px; color: var(--muted); font-size: .9rem; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 10px; }
+  .card h3 { font-family: Fraunces, Georgia, serif; font-size: 1.25rem; margin: 0; line-height: 1.2; }
+  .roaster { color: var(--muted); font-size: .9rem; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; font-size: .88rem; margin: 0; }
+  .facts dt { color: var(--muted); }
+  .facts dd { margin: 0; }
+  .notes { display: flex; flex-wrap: wrap; gap: 6px; }
+  .note { background: var(--accent-soft); color: var(--accent); font-size: .8rem; padding: 3px 9px; border-radius: 99px; }
+  .price { display: flex; justify-content: space-between; align-items: baseline; border-top: 1px solid var(--line); padding-top: 10px; margin-top: auto; }
+  .price strong { font-size: 1.15rem; }
+  .price span { color: var(--muted); font-size: .85rem; }
+  .foot { display: flex; justify-content: space-between; align-items: center; font-size: .82rem; }
+  .checked { color: var(--ok); }
+  .card a { color: var(--accent); font-weight: 600; text-decoration: none; }
+  .card a:hover { text-decoration: underline; }
+  .score { font-size: .8rem; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; color: var(--muted); }
+
+  .empty, .error, .setup { padding: 28px; text-align: center; color: var(--muted); background: var(--card); border: 1px dashed var(--line); border-radius: var(--radius); }
+  .setup code { background: var(--accent-soft); padding: 2px 6px; border-radius: 4px; color: var(--accent); }
+  footer { max-width: 1080px; margin: 0 auto; padding: 0 20px 40px; color: var(--muted); font-size: .85rem; }
+  footer a { color: inherit; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Lotes da semana</h1>
+  <p class="lede">Cafés especiais com estoque verificado nos últimos 7 dias, de torrefações que entregam no Brasil todo. Sem patrocínio, sem ranking pago.</p>
+  <span class="demo">Protótipo · torrefações e lotes fictícios</span>
+</header>
+
+<main>
+  <div class="tabs" role="tablist">
+    <button class="tab" role="tab" id="tab-start" aria-selected="true" aria-controls="panel-start">Estou começando</button>
+    <button class="tab" role="tab" id="tab-explore" aria-selected="false" aria-controls="panel-explore">Explorar lotes</button>
+  </div>
+
+  <section id="panel-start" class="panel" role="tabpanel" aria-labelledby="tab-start">
+    <div class="q">
+      <div class="q-title">Como você prepara café em casa?</div>
+      <div class="chips" data-group="method">
+        <button class="chip-btn" data-value="v60">Coado (V60, Melitta)</button>
+        <button class="chip-btn" data-value="aeropress">AeroPress</button>
+        <button class="chip-btn" data-value="prensa">Prensa francesa</button>
+        <button class="chip-btn" data-value="espresso">Espresso</button>
+        <button class="chip-btn" data-value="" aria-pressed="true">Ainda não sei</button>
+      </div>
+    </div>
+    <div class="q">
+      <div class="q-title">Qual xícara te chama mais?</div>
+      <div class="chips" data-group="taste">
+        <button class="chip-btn" data-value="doce" aria-pressed="true">Doce, chocolate e caramelo</button>
+        <button class="chip-btn" data-value="frutado">Frutado e floral, mais acidez</button>
+        <button class="chip-btn" data-value="">Me surpreenda</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="panel-explore" class="panel" role="tabpanel" aria-labelledby="tab-explore" hidden>
+    <div class="filters">
+      <input class="search" id="f-text" type="search" placeholder="Busque por nota, variedade, região, produtor… (ex.: chocolate caramelo)">
+      <select id="f-method" aria-label="Método">
+        <option value="">Qualquer método</option>
+        <option value="v60">V60 / coado</option>
+        <option value="aeropress">AeroPress</option>
+        <option value="prensa">Prensa francesa</option>
+        <option value="espresso">Espresso</option>
+      </select>
+      <select id="f-process" aria-label="Processo">
+        <option value="">Qualquer processo</option>
+      </select>
+      <select id="f-roast" aria-label="Torra">
+        <option value="">Qualquer torra</option>
+      </select>
+      <select id="f-sort" aria-label="Ordenar">
+        <option value="checked">Mais recentes</option>
+        <option value="price">Menor preço / 100 g</option>
+        <option value="score">Maior nota SCA</option>
+      </select>
+    </div>
+  </section>
+
+  <div class="meta-row"><span id="count"></span><span id="hint"></span></div>
+  <div id="results" class="grid" aria-live="polite"></div>
+</main>
+
+<footer>
+  Feito com Postgres na <a href="https://supabase.com" target="_blank" rel="noopener">Supabase</a> · busca full-text em português, view semanal e Row Level Security. Código no GitHub.
+</footer>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(() => {
+  const PROCESS = {
+    natural: "Natural", lavado: "Lavado", cereja_descascado: "Cereja descascado",
+    honey: "Honey", fermentado: "Fermentado", anaerobico: "Anaeróbico", outro: "Outro"
+  };
+  const ROAST = {
+    clara: "Clara", media_clara: "Média-clara", media: "Média", media_escura: "Média-escura", escura: "Escura"
+  };
+  const METHOD = { v60: "V60", aeropress: "AeroPress", prensa: "Prensa", espresso: "Espresso" };
+
+  // Beginner journey: taste profile → roast levels
+  const TASTE_TO_ROAST = {
+    doce: ["media", "media_escura", "escura"],
+    frutado: ["clara", "media_clara"]
+  };
+
+  const $ = (s) => document.querySelector(s);
+  const results = $("#results"), count = $("#count"), hint = $("#hint");
+  const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+
+  const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => (
+    { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]
+  ));
+
+  // Fill selects from the enum labels
+  for (const [k, v] of Object.entries(PROCESS)) $("#f-process").add(new Option(v, k));
+  for (const [k, v] of Object.entries(ROAST)) $("#f-roast").add(new Option(v, k));
+
+  if (!window.SUPABASE_URL || !window.SUPABASE_ANON_KEY) {
+    results.outerHTML =
+      '<div class="setup">Configure <code>config.js</code> com a URL e a anon key do seu projeto Supabase ' +
+      'e rode <code>supabase/schema.sql</code> e <code>supabase/seed.sql</code> no SQL Editor.</div>';
+    return;
+  }
+
+  const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+
+  let mode = "start";
+  const state = { method: "", taste: "doce" };
+
+  function daysAgo(ts) {
+    const d = Math.floor((Date.now() - new Date(ts).getTime()) / 86400000);
+    return d <= 0 ? "hoje" : d === 1 ? "ontem" : `há ${d} dias`;
+  }
+
+  function card(l) {
+    const notes = (l.tasting_notes || []).map((n) => `<span class="note">${esc(n)}</span>`).join("");
+    const methods = (l.brew_methods || []).map((m) => METHOD[m] || m).join(", ");
+    return `
+      <article class="card">
+        <div>
+          <h3>${esc(l.name)}</h3>
+          <div class="roaster">${esc(l.roaster_name)} · ${esc(l.roaster_city)}/${esc(l.roaster_state)}</div>
+        </div>
+        <div class="notes">${notes}</div>
+        <dl class="facts">
+          <dt>Origem</dt><dd>${esc(l.region)}${l.state ? " · " + esc(l.state) : ""}</dd>
+          ${l.producer ? `<dt>Produtor</dt><dd>${esc(l.producer)}${l.farm ? " · " + esc(l.farm) : ""}</dd>` : ""}
+          <dt>Variedade</dt><dd>${esc(l.variety)}</dd>
+          <dt>Processo</dt><dd>${esc(PROCESS[l.process] || l.process)}</dd>
+          <dt>Torra</dt><dd>${esc(ROAST[l.roast] || l.roast)}</dd>
+          <dt>Bom para</dt><dd>${esc(methods)}</dd>
+        </dl>
+        <div class="price">
+          <strong>${brl.format(l.price_brl)} <span>/ ${esc(l.weight_g)} g</span></strong>
+          <span>${brl.format(l.price_per_100g)} por 100 g</span>
+        </div>
+        <div class="foot">
+          <span class="checked">● Em estoque · verificado ${daysAgo(l.last_checked_at)}</span>
+          ${l.sca_score ? `<span class="score">SCA ${esc(l.sca_score)}</span>` : ""}
+        </div>
+        ${l.url ? `<a href="${esc(l.url)}" target="_blank" rel="noopener">Ver na torrefação →</a>` : ""}
+      </article>`;
+  }
+
+  function render(rows, emptyMsg) {
+    count.textContent = rows.length ? `${rows.length} ${rows.length === 1 ? "lote" : "lotes"}` : "";
+    if (!rows.length) {
+      results.innerHTML = `<div class="empty" style="grid-column:1/-1">${esc(emptyMsg)}</div>`;
+      return;
+    }
+    results.innerHTML = rows.map(card).join("");
+  }
+
+  const COLUMNS =
+    "id,name,producer,farm,region,state,variety,process,roast,sca_score,tasting_notes,brew_methods," +
+    "weight_g,price_brl,price_per_100g,url,beginner_friendly,last_checked_at,roaster_name,roaster_city,roaster_state";
+
+  async function loadStart() {
+    let q = sb.from("lotes_da_semana").select(COLUMNS);
+    if (state.method) q = q.contains("brew_methods", [state.method]);
+    if (TASTE_TO_ROAST[state.taste]) q = q.in("roast", TASTE_TO_ROAST[state.taste]);
+    // Easy-going lots first, then cheapest, top 3
+    q = q.order("beginner_friendly", { ascending: false })
+         .order("price_per_100g", { ascending: true })
+         .limit(3);
+    const { data, error } = await q;
+    if (error) throw error;
+    return { rows: data, hint: "Três sugestões para começar",
+             empty: "Nenhum lote com esse perfil esta semana. Tente “Me surpreenda”." };
+  }
+
+  async function loadExplore() {
+    let q = sb.from("lotes_da_semana").select(COLUMNS);
+    const text = $("#f-text").value.trim();
+    if (text) q = q.textSearch("fts", text, { type: "websearch", config: "portuguese" });
+    if ($("#f-method").value) q = q.contains("brew_methods", [$("#f-method").value]);
+    if ($("#f-process").value) q = q.eq("process", $("#f-process").value);
+    if ($("#f-roast").value) q = q.eq("roast", $("#f-roast").value);
+    const sort = $("#f-sort").value;
+    if (sort === "price") q = q.order("price_per_100g", { ascending: true });
+    else if (sort === "score") q = q.order("sca_score", { ascending: false, nullsFirst: false });
+    else q = q.order("last_checked_at", { ascending: false });
+    const { data, error } = await q;
+    if (error) throw error;
+    return { rows: data, hint: "", empty: "Nada encontrado com esses filtros." };
+  }
+
+  // Ignore responses that arrive after a newer request was fired
+  let seq = 0;
+  async function load() {
+    const my = ++seq;
+    try {
+      results.setAttribute("aria-busy", "true");
+      const out = await (mode === "start" ? loadStart() : loadExplore());
+      if (my !== seq) return;
+      hint.textContent = out.hint;
+      render(out.rows, out.empty);
+    } catch (e) {
+      if (my !== seq) return;
+      console.error(e);
+      count.textContent = "";
+      results.innerHTML = `<div class="error" style="grid-column:1/-1">Não consegui carregar os lotes: ${esc(e.message)}</div>`;
+    } finally {
+      results.removeAttribute("aria-busy");
+    }
+  }
+
+  // Tabs
+  for (const t of document.querySelectorAll(".tab")) {
+    t.addEventListener("click", () => {
+      mode = t.id === "tab-start" ? "start" : "explore";
+      for (const o of document.querySelectorAll(".tab")) o.setAttribute("aria-selected", String(o === t));
+      $("#panel-start").hidden = mode !== "start";
+      $("#panel-explore").hidden = mode !== "explore";
+      load();
+    });
+  }
+
+  // Beginner chips
+  for (const group of document.querySelectorAll(".chips[data-group]")) {
+    group.addEventListener("click", (ev) => {
+      const b = ev.target.closest(".chip-btn");
+      if (!b) return;
+      for (const o of group.querySelectorAll(".chip-btn")) o.setAttribute("aria-pressed", String(o === b));
+      state[group.dataset.group] = b.dataset.value;
+      load();
+    });
+  }
+
+  // Explore filters
+  let timer;
+  $("#f-text").addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(load, 300); });
+  for (const id of ["#f-method", "#f-process", "#f-roast", "#f-sort"]) $(id).addEventListener("change", load);
+
+  load();
+})();
+</script>
+</body>
+</html>
