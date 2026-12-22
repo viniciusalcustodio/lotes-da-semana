@@ -140,7 +140,7 @@
   </section>
 
   <div class="meta-row"><span id="count"></span><span id="hint"></span></div>
-  <div id="results" class="grid" aria-live="polite"></div>
+  <div id="results" class="grid" aria-live="polite"><div class="empty" style="grid-column:1/-1">Carregando lotes…</div></div>
 </main>
 
 <footer>
@@ -148,6 +148,7 @@
 </footer>
 
 <script src="config.js"></script>
+<script src="demo-data.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
@@ -185,7 +186,61 @@
     return;
   }
 
-  const sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+  // supabase-js comes from a CDN: if it fails to load, the local copy takes over
+  const sb = window.supabase?.createClient(window.SUPABASE_URL, window.SUPABASE_ANON_KEY);
+
+  // ---------- Fallback: local copy of the fictional lots (demo-data.js) ----------
+  // Free Supabase projects pause when idle, and the sample dates leave the 7-day view.
+  const DB_TIMEOUT_MS = 3000;
+  const LOCAL_HINT = "Exibindo a cópia local dos dados de exemplo";
+
+  function withTimeout(promise) {
+    let t;
+    const limit = new Promise((_, reject) => {
+      t = setTimeout(() => reject(new Error("o banco não respondeu a tempo")), DB_TIMEOUT_MS);
+    });
+    return Promise.race([promise, limit]).finally(() => clearTimeout(t));
+  }
+
+  // Checked once per visit: true when the database has the whole sample catalogue
+  const dbReady = (async () => {
+    try {
+      if (!sb) throw new Error("supabase-js não carregou");
+      const { data, error } = await withTimeout(sb.from("lotes_da_semana").select("id"));
+      if (error) throw error;
+      return data.length >= window.DEMO_LOTS.length;
+    } catch (e) {
+      console.warn("Banco indisponível, usando a cópia local:", e.message);
+      return false;
+    }
+  })();
+
+  const plain = (v) => String(v ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+  // Every word must match, ignoring accents and case (simpler than the Postgres stemming)
+  function matchesText(l, text) {
+    const hay = plain([l.name, l.producer, l.farm, l.region, l.variety, ...l.tasting_notes].join(" "));
+    return plain(text).split(/\s+/).filter(Boolean).every((w) => hay.includes(w));
+  }
+
+  function localStart() {
+    const roasts = TASTE_TO_ROAST[state.taste];
+    return window.DEMO_LOTS
+      .filter((l) => (!state.method || l.brew_methods.includes(state.method)) && (!roasts || roasts.includes(l.roast)))
+      .sort((a, b) => b.beginner_friendly - a.beginner_friendly || a.price_per_100g - b.price_per_100g)
+      .slice(0, 3);
+  }
+
+  function localExplore() {
+    const method = $("#f-method").value, process = $("#f-process").value, roast = $("#f-roast").value;
+    const sort = $("#f-sort").value;
+    return window.DEMO_LOTS
+      .filter((l) => matchesText(l, $("#f-text").value) && (!method || l.brew_methods.includes(method)) &&
+                     (!process || l.process === process) && (!roast || l.roast === roast))
+      .sort((a, b) => sort === "price" ? a.price_per_100g - b.price_per_100g
+                    : sort === "score" ? b.sca_score - a.sca_score
+                    : b.last_checked_at.localeCompare(a.last_checked_at));
+  }
 
   let mode = "start";
   const state = { method: "", taste: "doce" };
@@ -238,6 +293,15 @@
     "id,name,producer,farm,region,state,variety,process,roast,sca_score,tasting_notes,brew_methods," +
     "weight_g,price_brl,price_per_100g,url,beginner_friendly,last_checked_at,roaster_name,roaster_city,roaster_state";
 
+  const EMPTY_START = "Nenhum lote com esse perfil esta semana. Tente “Me surpreenda”.";
+  const EMPTY_EXPLORE = "Nada encontrado com esses filtros.";
+
+  function loadLocal() {
+    return mode === "start"
+      ? { rows: localStart(), hint: LOCAL_HINT, empty: EMPTY_START }
+      : { rows: localExplore(), hint: LOCAL_HINT, empty: EMPTY_EXPLORE };
+  }
+
   async function loadStart() {
     let q = sb.from("lotes_da_semana").select(COLUMNS);
     if (state.method) q = q.contains("brew_methods", [state.method]);
@@ -249,7 +313,7 @@
     const { data, error } = await q;
     if (error) throw error;
     return { rows: data, hint: "Três sugestões para começar",
-             empty: "Nenhum lote com esse perfil esta semana. Tente “Me surpreenda”." };
+             empty: EMPTY_START };
   }
 
   async function loadExplore() {
@@ -265,7 +329,7 @@
     else q = q.order("last_checked_at", { ascending: false });
     const { data, error } = await q;
     if (error) throw error;
-    return { rows: data, hint: "", empty: "Nada encontrado com esses filtros." };
+    return { rows: data, hint: "", empty: EMPTY_EXPLORE };
   }
 
   // Ignore responses that arrive after a newer request was fired
@@ -274,7 +338,15 @@
     const my = ++seq;
     try {
       results.setAttribute("aria-busy", "true");
-      const out = await (mode === "start" ? loadStart() : loadExplore());
+      let out;
+      if (await dbReady) {
+        try {
+          out = await withTimeout(mode === "start" ? loadStart() : loadExplore());
+        } catch (e) {
+          console.warn("Consulta falhou, usando a cópia local:", e.message);
+        }
+      }
+      out ??= loadLocal();
       if (my !== seq) return;
       hint.textContent = out.hint;
       render(out.rows, out.empty);

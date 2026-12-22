@@ -33,6 +33,10 @@ One detail worth noting: `array_to_string` is `STABLE`, so it can't be used dire
 3. Copy the project URL and the anon/publishable key into `config.js`.
 4. Open `index.html` locally or publish with GitHub Pages.
 
+### When the database is asleep
+
+Free Supabase projects pause when idle, and the sample dates eventually leave the 7-day window. In either case the page falls back to `demo-data.js`, a local copy of the same fictional lots, and says so above the results. To go back to live data, restore the project in the Supabase dashboard and run `supabase/refresh-dates.sql`.
+
 ## Next steps
 
 - Daily availability check per roaster with a Supabase Edge Function scheduled by `pg_cron`, updating `available` and `last_checked_at`.
